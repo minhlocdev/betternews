@@ -1,8 +1,8 @@
-import { defineConfig } from "drizzle-orm";
+import { defineConfig } from "drizzle-kit";
 
 export default defineConfig({
-  dialect: "postgres",
-  schema: "./server/db/schemas/*",
+  dialect: "postgresql",
+  schema: "server/db/schemas/*",
   out: "drizzle",
   dbCredentials: {
     url: process.env["DATABASE_URL"],
