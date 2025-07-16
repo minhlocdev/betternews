@@ -1,50 +1,51 @@
 import { relations } from "drizzle-orm";
-import { pgTable, serial, timestamp } from "drizzle-orm/pg-core";
+import { integer, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
 
 import { userTable } from "./auth";
-import { commentTable } from "./comment";
-import { postTable } from "./post";
+import { commentsTable } from "./comments";
+import { postsTable } from "./posts";
 
-export const postUpvoteTable = pgTable("post_upvote", {
+export const postUpvotesTable = pgTable("post_upvotes", {
   id: serial("id").primaryKey(),
-  postId: serial("post_id").notNull(),
-  userId: serial("user_id").notNull(),
+  postId: integer("post_id").notNull(),
+  userId: text("user_id").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),
 });
 
-export const postUpvotesRelations = relations(postUpvoteTable, ({ one }) => ({
-  post: one(postTable, {
-    fields: [postUpvoteTable.postId],
-    references: [postTable.id],
+export const postUpvoteRelations = relations(postUpvotesTable, ({ one }) => ({
+  post: one(postsTable, {
+    fields: [postUpvotesTable.postId],
+    references: [postsTable.id],
     relationName: "postUpvotes",
   }),
   user: one(userTable, {
-    fields: [postUpvoteTable.userId],
+    fields: [postUpvotesTable.userId],
     references: [userTable.id],
     relationName: "user",
   }),
 }));
 
-export const commentUpvoteTable = pgTable("post_upvote", {
+export const commentUpvotesTable = pgTable("comment_upvotes", {
   id: serial("id").primaryKey(),
-  commentId: serial("comment_id").notNull(),
-  userId: serial("user_id").notNull(),
+  commentId: integer("comment_id").notNull(),
+  userId: text("user_id").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),
 });
-export const commentUpvotesRelations = relations(
-  commentUpvoteTable,
+
+export const commentUpvoteRelations = relations(
+  commentUpvotesTable,
   ({ one }) => ({
-    comment: one(commentTable, {
-      fields: [commentUpvoteTable.commentId],
-      references: [commentTable.id],
+    post: one(commentsTable, {
+      fields: [commentUpvotesTable.commentId],
+      references: [commentsTable.id],
       relationName: "commentUpvotes",
     }),
     user: one(userTable, {
-      fields: [commentUpvoteTable.userId],
+      fields: [commentUpvotesTable.userId],
       references: [userTable.id],
       relationName: "user",
     }),

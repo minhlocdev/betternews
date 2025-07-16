@@ -9,6 +9,8 @@ import { type ErrorResponse } from "@/shared/types";
 import { type Context } from "./context";
 import { lucia } from "./lucia";
 import { authRouter } from "./routes/auth";
+import { commentsRouter } from "./routes/comment";
+import { postsRouter } from "./routes/post";
 
 const app = new Hono<Context>();
 
@@ -17,7 +19,7 @@ app.use("*", cors(), async (c, next) => {
   if (!sessionId) {
     c.set("user", null);
     c.set("session", null);
-    return next();
+    return await next();
   }
 
   const { session, user } = await lucia.validateSession(sessionId);
@@ -33,10 +35,14 @@ app.use("*", cors(), async (c, next) => {
   }
   c.set("session", session);
   c.set("user", user);
-  return next();
+  return await next();
 });
 
-const routes = app.basePath("/api").route("/auth", authRouter);
+const routes = app
+  .basePath("/api")
+  .route("/auth", authRouter)
+  .route("/posts", postsRouter)
+  .route("/comments", commentsRouter);
 
 app.onError((err, c) => {
   if (err instanceof HTTPException) {

@@ -10,5 +10,5 @@ export const loggedIn = createMiddleware<Context>(async (c, next) => {
       message: "Unauthorized",
     });
   }
-  next();
+  await next();
 });
