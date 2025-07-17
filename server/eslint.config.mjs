@@ -1,11 +1,11 @@
+import { fixupPluginRules } from "@eslint/compat";
 import js from "@eslint/js";
-import globals from "globals";
-import tseslint from "typescript-eslint";
-import pluginReact from "eslint-plugin-react";
-import { defineConfig } from "eslint/config";
 import drizzlePlugin from "eslint-plugin-drizzle";
 import eslintPrettierConfig from "eslint-plugin-prettier-config";
-import { fixupPluginRules } from "@eslint/compat";
+import pluginReact from "eslint-plugin-react";
+import { defineConfig } from "eslint/config";
+import globals from "globals";
+import tseslint from "typescript-eslint";
 
 export default defineConfig([
   {

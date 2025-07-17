@@ -122,7 +122,6 @@ export default defineConfig([
 **.gitignore**
 [Node.gitignore](https://github.com/github/gitignore/blob/main/Node.gitignore)
 
-
 ## SETUP POSTGRES
 
 ### SETUP DOCKER
