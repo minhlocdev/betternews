@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { eq } from "drizzle-orm";
+import { DrizzleQueryError } from "drizzle-orm/errors";
 
 import { db } from "@/adapter";
 import type { Context } from "@/context";
@@ -40,7 +41,11 @@ export const authRouter = new Hono<Context>()
         201,
       );
     } catch (error) {
-      if (error instanceof postgres.PostgresError && error.code === "23505") {
+      if (
+        error instanceof DrizzleQueryError &&
+        error.cause instanceof postgres.PostgresError &&
+        error.cause.code === "23505"
+      ) {
         throw new HTTPException(409, {
           message: "Username already used",
           cause: { form: true },
