@@ -55,12 +55,7 @@ const Login = () => {
       onChange: loginSchema,
     },
     onSubmit: async ({ value }) => {
-      const res = await postLogin({
-        form: {
-          username: value.username,
-          password: value.password,
-        },
-      });
+      const res = await postLogin(value.username, value.password);
       if (res.success) {
         await queryClient.invalidateQueries({ queryKey: ["user"] });
         router.invalidate();

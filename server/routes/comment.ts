@@ -3,13 +3,13 @@ import { HTTPException } from "hono/http-exception";
 import { and, asc, countDistinct, desc, eq, sql } from "drizzle-orm";
 
 import { db } from "@/adapter";
-import type { Context } from "@/context";
+import { type Context } from "@/context";
 import { commentsTable } from "@/db/schemas/comments";
 import { postsTable } from "@/db/schemas/posts";
 import { commentUpvotesTable } from "@/db/schemas/upvotes";
 import { loggedIn } from "@/middleware/loggedIn";
 import { zValidator } from "@hono/zod-validator";
-import z from "zod";
+import { z } from "zod";
 
 import {
   createCommentSchema,
@@ -29,7 +29,6 @@ export const commentsRouter = new Hono<Context>()
     async (c) => {
       const { id } = c.req.valid("param");
       const { content } = c.req.valid("form");
-
       const user = c.get("user")!;
 
       const [comment] = await db.transaction(async (tx) => {
@@ -69,12 +68,6 @@ export const commentsRouter = new Hono<Context>()
           });
         }
 
-        if (!updateParentComment || !updatedPost) {
-          throw new HTTPException(404, {
-            message: "Error creating comment",
-          });
-        }
-
         return await tx
           .insert(commentsTable)
           .values({
@@ -98,7 +91,6 @@ export const commentsRouter = new Hono<Context>()
             commentCount: commentsTable.commentCount,
           });
       });
-
       return c.json<SuccessResponse<Comment>>({
         success: true,
         message: "Comment Created",
@@ -121,8 +113,7 @@ export const commentsRouter = new Hono<Context>()
     async (c) => {
       const { id } = c.req.valid("param");
       const user = c.get("user")!;
-
-      let pointChange: -1 | 1 = 1;
+      let pointsChange: -1 | 1 = 1;
 
       const points = await db.transaction(async (tx) => {
         const [existingUpvote] = await tx
@@ -136,20 +127,16 @@ export const commentsRouter = new Hono<Context>()
           )
           .limit(1);
 
-        pointChange = existingUpvote ? -1 : 1;
+        pointsChange = existingUpvote ? -1 : 1;
 
         const [updated] = await tx
           .update(commentsTable)
-          .set({
-            points: sql`${commentsTable.points} + ${pointChange}`,
-          })
+          .set({ points: sql`${commentsTable.points} + ${pointsChange}` })
           .where(eq(commentsTable.id, id))
           .returning({ points: commentsTable.points });
 
         if (!updated) {
-          throw new HTTPException(400, {
-            message: "Post not found",
-          });
+          throw new HTTPException(404, { message: "Comment not found" });
         }
 
         if (existingUpvote) {
@@ -157,20 +144,24 @@ export const commentsRouter = new Hono<Context>()
             .delete(commentUpvotesTable)
             .where(eq(commentUpvotesTable.id, existingUpvote.id));
         } else {
-          await tx.insert(commentUpvotesTable).values({
-            commentId: id,
-            userId: user.id,
-          });
+          await tx
+            .insert(commentUpvotesTable)
+            .values({ commentId: id, userId: user.id });
         }
 
         return updated.points;
       });
 
-      return c.json<SuccessResponse<{ count: number; isUpvoted: boolean }>>(
+      return c.json<
+        SuccessResponse<{ count: number; commentUpvotes: { userId: string }[] }>
+      >(
         {
           success: true,
           message: "Comment updated",
-          data: { count: points, isUpvoted: pointChange > 0 },
+          data: {
+            count: points,
+            commentUpvotes: pointsChange === 1 ? [{ userId: user.id }] : [],
+          },
         },
         200,
       );
@@ -183,10 +174,9 @@ export const commentsRouter = new Hono<Context>()
     async (c) => {
       const user = c.get("user");
       const { id } = c.req.valid("param");
-
       const { limit, page, sortBy, order } = c.req.valid("query");
-
       const offset = (page - 1) * limit;
+
       const sortByColumn =
         sortBy === "points" ? commentsTable.points : commentsTable.createdAt;
       const sortOrder =
@@ -223,6 +213,7 @@ export const commentsRouter = new Hono<Context>()
           ),
         },
       });
+
       return c.json<PaginatedResponse<Comment[]>>({
         success: true,
         message: "Comments fetched",

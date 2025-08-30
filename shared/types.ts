@@ -26,7 +26,7 @@ export const loginSchema = z.object({
   password: z.string().min(3).max(255),
 });
 
-export const createPostSchema = insertPostSchema
+export const createPostSchema = insertPostSchema  
   .pick({
     title: true,
     url: true,
@@ -67,7 +67,9 @@ export const paginationSchema = z.object({
   site: z.string().optional(),
 });
 
-export const createCommentSchema = insertCommentsSchema.pick({ content: true });
+export const createCommentSchema = z.object({
+  content: insertCommentsSchema.shape.content,
+});
 
 export type Post = {
   id: number;
